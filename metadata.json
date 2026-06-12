@@ -1,0 +1,6 @@
+{
+  "name": "AR-AI Assistant",
+  "description": "Advanced Responsive Artificial Intelligence Assistant powered by high-performance models. Implements active chat threads, voice tools, real-time image & PDF analysis, and deep memory systems.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account information and preferences.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique user UID from Firebase Auth." },
+        "name": { "type": "string", "description": "Display name of the user." },
+        "email": { "type": "string", "description": "Contact email address." },
+        "avatar": { "type": "string", "description": "User selected profile emoji or icon." },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "systemInstruction": { "type": "string" },
+            "temperature": { "type": "number" },
+            "useVoiceSynthesis": { "type": "boolean" },
+            "voiceName": { "type": "string" }
+          }
+        }
+      },
+      "required": ["id", "name", "email", "avatar", "preferences"]
+    },
+    "Thread": {
+      "title": "Thread",
+      "description": "A conversation thread containing chat messages.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string", "description": "The owner's UID." },
+        "title": { "type": "string" },
+        "messages": {
+          "type": "array",
+          "items": { "type": "object" },
+          "description": "Messages list within the thread."
+        },
+        "createdAt": { "type": "string" },
+        "model": { "type": "string" },
+        "provider": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "messages", "createdAt", "model", "provider"]
+    },
+    "Memory": {
+      "title": "Memory",
+      "description": "A saved short-term memory / fact about the user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "key": { "type": "string" },
+        "value": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "key", "value", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user preferences and attributes."
+    },
+    "users/{userId}/threads/{threadId}": {
+      "schema": "Thread",
+      "description": "Subcollection under users containing their individual conversation threads."
+    },
+    "users/{userId}/memories/{memoryId}": {
+      "schema": "Memory",
+      "description": "Subcollection under users containing their personal memory/preference registers."
+    }
+  }
+}

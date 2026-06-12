@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[-a-zA-Z0-9_.]+$');
+    }
+
+    // Entity validation helpers
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'avatar', 'preferences'])
+        && data.keys().size() == 5
+        && data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 128
+        && data.email is string && data.email.size() <= 128
+        && data.avatar is string && data.avatar.size() <= 64
+        && data.preferences is map;
+    }
+
+    function isValidThread(data, userId) {
+      return data.keys().hasAll(['id', 'title', 'messages', 'createdAt', 'model', 'provider'])
+        && data.keys().size() == 6
+        && data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() <= 512
+        && data.messages is list
+        && data.createdAt is string
+        && data.model is string
+        && data.provider is string;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.keys().hasAll(['id', 'key', 'value', 'createdAt'])
+        && data.keys().size() == 4
+        && data.id is string && data.id.size() <= 128
+        && data.key is string && data.key.size() <= 256
+        && data.value is string && data.value.size() <= 1024
+        && data.createdAt is string;
+    }
+
+    // Users collection
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      // For creating user, profile UID must map to auth UID
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.email == resource.data.email;
+      allow delete: if isOwner(userId);
+
+      // Threads subcollection
+      match /threads/{threadId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(threadId) && isValidThread(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(threadId) && isValidThread(request.resource.data, userId)
+          && request.resource.data.id == resource.data.id;
+        allow delete: if isOwner(userId) && isValidId(threadId);
+      }
+
+      // Memories subcollection
+      match /memories/{memoryId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memoryId) && isValidMemory(request.resource.data, userId);
+        allow update: if isOwner(userId) && isValidId(memoryId) && isValidMemory(request.resource.data, userId)
+          && request.resource.data.id == resource.data.id;
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+    }
+  }
+}
